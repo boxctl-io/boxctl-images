@@ -2,19 +2,30 @@
   "$schema": "https://opencode.ai/config.json",
   "autoupdate": false,
   "provider": {
-    "local": {
+    "local-qwen": {
       "npm": "@ai-sdk/openai-compatible",
-      "name": "Local LLM (the box's host)",
-      "options": { "baseURL": "{env:LOCAL_LLM_URL}" },
+      "name": "Local qwen (the box's host)",
+      "options": { "baseURL": "http://{env:LOCAL_LLM_HOST}:8081/v1" },
       "models": {
         "qwen2.5-3b-instruct-q4_k_m": {
           "name": "Qwen 2.5 3B",
-          "limit": { "context": 8192, "output": 2048 }
+          "limit": { "context": 32768, "output": 4096 }
+        }
+      }
+    },
+    "local-gemma": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "Local gemma (the box's host)",
+      "options": { "baseURL": "http://{env:LOCAL_LLM_HOST}:8080/v1" },
+      "models": {
+        "gemma-4-26B-A4B-it-Q8_0": {
+          "name": "Gemma 4 26B A4B",
+          "limit": { "context": 65536, "output": 8192 }
         }
       }
     }
   },
-  "model": "local/qwen2.5-3b-instruct-q4_k_m",
-  "small_model": "local/qwen2.5-3b-instruct-q4_k_m",
+  "model": "local-qwen/qwen2.5-3b-instruct-q4_k_m",
+  "small_model": "local-qwen/qwen2.5-3b-instruct-q4_k_m",
   "tools": { "subagent": false }
 }

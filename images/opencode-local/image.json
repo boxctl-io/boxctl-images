@@ -4,7 +4,7 @@
   "provider": "fc",
   "source": "baked",
   "label": "OpenCode (local LLM)",
-  "description": "Debian Slim plus git, jq, ripgrep and OpenCode, set up to use the host's own model (qwen2.5-3b, served by llama-server on the box's host) -- no API key, nothing leaves the host.",
+  "description": "Debian Slim plus git, jq, ripgrep and OpenCode, set up to use the host's own models (qwen2.5-3b by default, gemma-4-26B), served by llama-server on the box's host -- no API key, nothing leaves the host.",
   "os": "debian",
   "features": [],
   "size_mib": 4096,

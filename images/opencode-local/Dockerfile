@@ -1,16 +1,17 @@
-# debian-slim plus OpenCode, set up to talk to the model the box's own
-# host serves -- llama-server's qwen2.5-3b, on port 8081 of the box's
-# default gateway -- rather than a hosted one: no API key, and nothing a
+# debian-slim plus OpenCode, set up to talk to the models the box's own
+# host serves rather than a hosted one -- no API key, and nothing a
 # session sends leaves the host. `opencode` in a fresh box goes straight to
-# it.
+# qwen2.5-3b (llama-server on port 8081 of the box's default gateway);
+# gemma-4-26B (port 8080) is the other choice in /models, and the better
+# one for real work.
 #
-# - The `opencode` on PATH is a wrapper that sets LOCAL_LLM_URL from the
-#   default gateway, which opencode.json's provider reads; set it yourself
-#   for another server (gemma is :8080 on the same host).
-# - The context limit is one llama-server slot's: qwen runs with
-#   -c 32768 and 4 slots, so a request gets 8192 tokens, and opencode
-#   compacts within that. OpenCode's system prompt and tools take most of
-#   it, so a session is short before it compacts.
+# - The `opencode` on PATH is a wrapper that sets LOCAL_LLM_HOST from the
+#   default gateway, which opencode.json's providers read; set it yourself
+#   for another host.
+# - The context limits are what one request gets on the host: qwen runs
+#   with -c 131072 over 4 slots (32k each, its native maximum), gemma with
+#   -c 262144 (64k each when all 4 are busy), and opencode compacts within
+#   them. A smaller server setting makes llama-server refuse long requests.
 # - The subagent tool is off: its parameters' JSON schema has a regex
 #   pattern llama.cpp can't turn into a grammar for qwen's chat template
 #   ("Pattern must start with '^' and end with '$'"), and every request
