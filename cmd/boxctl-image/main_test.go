@@ -48,17 +48,17 @@ func TestPlanMatrix(t *testing.T) {
 		changed []string
 		want    string
 	}{
-		"everything":                           {nil, "alpine:true,claude-agent:true,claude-agent-go:true,debian-slim:true,desktop:true,openai-agents:true,ubuntu-26.04:true,vscode:true"},
-		"workflow":                             {[]string{workflowFile}, "alpine:true,claude-agent:true,claude-agent-go:true,debian-slim:true,desktop:true,openai-agents:true,ubuntu-26.04:true,vscode:true"},
+		"everything":                           {nil, "alpine:true,claude-agent:true,claude-agent-go:true,debian-slim:true,desktop:true,openai-agents:true,opencode-local:true,ubuntu-26.04:true,vscode:true"},
+		"workflow":                             {[]string{workflowFile}, "alpine:true,claude-agent:true,claude-agent-go:true,debian-slim:true,desktop:true,openai-agents:true,opencode-local:true,ubuntu-26.04:true,vscode:true"},
 		"one definition":                       {[]string{"images/vscode/image.json"}, "vscode:false"},
 		"both":                                 {[]string{"images/vscode/image.json", "images/vscode/Dockerfile"}, "vscode:true"},
 		"desktop, and vscode FROM it":          {[]string{"images/desktop/vncserver@.service"}, "desktop:true,vscode:true"},
 		"kernel isn't built":                   {[]string{"scripts/images/bake-kernel-image.sh", "images/boxctl-kernel/image.json"}, ""},
 		"unrelated":                            {[]string{"README.md"}, ""},
-		"a Dockerfile, and what is FROM it":    {[]string{"images/debian-slim/Dockerfile"}, "claude-agent:true,claude-agent-go:true,debian-slim:true,openai-agents:true"},
+		"a Dockerfile, and what is FROM it":    {[]string{"images/debian-slim/Dockerfile"}, "claude-agent:true,claude-agent-go:true,debian-slim:true,openai-agents:true,opencode-local:true"},
 		"only the image FROM another":          {[]string{"images/claude-agent/Dockerfile"}, "claude-agent:true,claude-agent-go:true"},
-		"the builder":                          {[]string{"cmd/boxctl-image/build.go"}, "alpine:true,claude-agent:true,claude-agent-go:true,debian-slim:true,desktop:true,openai-agents:true,ubuntu-26.04:true,vscode:true"},
-		"the shared rootfs layer":              {[]string{"images/common/install.sh"}, "alpine:true,claude-agent:true,claude-agent-go:true,debian-slim:true,desktop:true,openai-agents:true,ubuntu-26.04:true,vscode:true"},
+		"the builder":                          {[]string{"cmd/boxctl-image/build.go"}, "alpine:true,claude-agent:true,claude-agent-go:true,debian-slim:true,desktop:true,openai-agents:true,opencode-local:true,ubuntu-26.04:true,vscode:true"},
+		"the shared rootfs layer":              {[]string{"images/common/install.sh"}, "alpine:true,claude-agent:true,claude-agent-go:true,debian-slim:true,desktop:true,openai-agents:true,opencode-local:true,ubuntu-26.04:true,vscode:true"},
 		"a Dockerfile image's definition only": {[]string{"images/ubuntu-26.04/image.json"}, "ubuntu-26.04:false"},
 		"nothing changed at all":               {[]string{}, ""},
 		"an external image isn't built":        {[]string{"images/windows-server-2025/image.json"}, ""},

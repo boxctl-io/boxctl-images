@@ -52,7 +52,10 @@ claude-agent`, plus Go and gcc -- what `boxctl claude` picks for a project
 with a `go.mod`; a language image is named `claude-agent-<lang>` so the
 CLI's image picker finds it) and `openai-agents` (`FROM debian-slim`,
 plus Node.js, the Codex CLI and the `codex-set-key`/`codex-connect`
-helpers -- the self-hosted environment of an OpenAI Agents API session)
+helpers -- the self-hosted environment of an OpenAI Agents API session),
+`opencode-local` (`FROM debian-slim`, plus OpenCode set up to use the
+model the box's host serves -- llama-server's qwen2.5-3b on the default
+gateway's port 8081 -- with no API key)
 and `alpine` (Alpine with OpenRC and sshd, about 30 MB of files in a
 512 MiB ext4: the smallest image, for trying out a host or an `onctl
 create -p fc` setup; `hidden`, so booted by name only), `desktop` (Ubuntu

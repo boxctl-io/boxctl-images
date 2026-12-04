@@ -1,0 +1,12 @@
+#!/bin/sh
+# opencode, pointed at the host's llama-server: LOCAL_LLM_URL, which
+# opencode.json's provider reads, is the box's default gateway -- the host
+# the box runs on -- on qwen's port, unless it is already set (to use
+# another server, or gemma on :8080). The gateway is looked up rather than
+# baked in, since it isn't the same on every host or network.
+if [ -z "${LOCAL_LLM_URL:-}" ]; then
+  gw=$(ip route | awk '/^default/ {print $3; exit}')
+  LOCAL_LLM_URL="http://${gw}:8081/v1"
+  export LOCAL_LLM_URL
+fi
+exec /usr/local/lib/opencode/opencode "$@"
