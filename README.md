@@ -41,6 +41,9 @@ sha256 a download must unpack to, its size, and earlier builds;
 
 ![From a Dockerfile to a published image](docs/build-flow.svg)
 
+New to this? [From Dockerfile to Firecracker image](docs/dockerfile-to-firecracker.png)
+explains it on one page ([HTML source](docs/dockerfile-to-firecracker.html)).
+
 An image is a directory, `images/<name>/`, holding a `Dockerfile` and an
 `image.json` (label, description, size, status). `boxctl-image build
 <name>` then:
