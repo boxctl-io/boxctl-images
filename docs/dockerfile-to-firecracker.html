@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dockerfile to Firecracker image</title>
+<meta name="claude:search" content="A one-page explainer of how a Dockerfile becomes a disk image that a Firecracker microVM boots. Five illustrated steps run from image layers to a running VM, followed by what is fixed and checked, what happens at boot, and commands to try it. Black, white and mint. Also known as: rootfs build, ext4 image pipeline, container to VM.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0c0d0c);--ink:light-dark(#0b0c0b,#f1f5f2);--soft:light-dark(#4c524e,#a9b3ad);--line:light-dark(#d5d9d6,#333a36);--field:light-dark(#b8f5d0,#12382a);--pic:light-dark(#fff,#0c0d0c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,3.4vw,44px) max(5vw,16px)}.in{max-width:1180px;margin:auto}
+.mint{background:var(--field)}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.1;margin:0}
+h1{font-size:clamp(32px,5vw,50px);max-width:17em;text-wrap:balance}
+h2{font-size:24px;margin-bottom:14px}h3{font-size:18px;margin:10px 0 4px}
+p{margin:0}.lead{font-size:18px;margin-top:14px;max-width:62ch}
+ol.flow{list-style:none;margin:30px 0 0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:26px}
+.flow li{position:relative;font-size:14px}
+.flow svg{display:block;width:100%;max-height:130px}
+.flow li+li::before{content:"→";position:absolute;left:-22px;top:46px;font:700 20px "Space Grotesk",sans-serif}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px 56px}
+dl{margin:0}dl div{border-top:1px solid var(--line);padding:9px 0;display:grid;grid-template-columns:minmax(0,9.5em) minmax(0,1fr);gap:14px}
+dt{font-weight:600}dd{margin:0;color:var(--soft)}
+code{font:.9em ui-monospace,Menlo,monospace;overflow-wrap:anywhere}
+pre{overflow-x:auto;margin:0;padding:16px;border:1px solid var(--line);font:13px/1.6 ui-monospace,Menlo,monospace}pre code{font:inherit;overflow-wrap:normal}
+ul{margin:0;padding-left:1.1em}li+li{margin-top:7px}.flow li+li{margin-top:0}
+.note{color:var(--soft);font-size:14px;margin-top:12px}
+.hd{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px}.hd h2{margin:0}
+button{font:600 14px Inter,sans-serif;min-height:44px;padding:0 16px;background:var(--ink);color:var(--bg);border:0;cursor:pointer}button:focus-visible{outline:3px solid var(--soft);outline-offset:2px}
+@media(max-width:820px){.two{grid-template-columns:minmax(0,1fr)}ol.flow{grid-template-columns:minmax(0,1fr);gap:20px}.flow li{display:grid;grid-template-columns:96px minmax(0,1fr);gap:16px;align-items:center}.flow h3{margin-top:0}.flow li+li::before{content:"↓";left:40px;top:-23px}}
+</style></head><body>
+<header class="band mint"><div class="in">
+<h1>Docker builds the files. Firecracker boots them as a disk.</h1>
+<p class="lead">A Dockerfile is only the recipe. We take the files it produces, put them on a virtual disk, and start a real virtual machine from that disk. Docker is only used for the build; the running VM is not a container.</p>
+<ol class="flow">
+<li><svg viewBox="0 0 140 110" aria-hidden="true" fill="var(--pic)" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"><path d="M70 58l50 20-50 20-50-20z"/><path d="M70 40l50 20-50 20-50-20z"/><path d="M70 22l50 20-50 20-50-20z"/></svg><div><h3>Build</h3><p>Docker runs the Dockerfile: a base system, then one layer per step.</p></div></li>
+<li><svg viewBox="0 0 140 110" aria-hidden="true" fill="var(--pic)" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"><path d="M18 24h38l10 12h56v60H18z"/><path d="M34 54h60M34 67h72M34 80h46"/></svg><div><h3>Flatten</h3><p>All layers are merged into one plain set of files, exported as a tar.</p></div></li>
+<li><svg viewBox="0 0 140 110" aria-hidden="true" fill="var(--pic)" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="M34 14h72v84H34z"/><path d="M46 36l5 6 9-11M46 58l5 6 9-11M46 80l5 6 9-11M70 38h24M70 60h24M70 82h24"/></svg><div><h3>Fix and check</h3><p>Docker leftovers are removed. The build stops if a VM couldn’t boot it.</p></div></li>
+<li><svg viewBox="0 0 140 110" aria-hidden="true" fill="var(--pic)" stroke="currentColor" stroke-width="2.5"><path d="M28 28v54c0 8 19 14 42 14s42-6 42-14V28"/><ellipse cx="70" cy="28" rx="42" ry="14"/><text x="70" y="74" text-anchor="middle" fill="currentColor" stroke="none" font-family="Space Grotesk,sans-serif" font-weight="700" font-size="20">ext4</text></svg><div><h3>Make the disk</h3><p>The files go onto a Linux (ext4) disk image. This one file is the result.</p></div></li>
+<li><svg viewBox="0 0 140 110" aria-hidden="true" fill="var(--pic)" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"><path d="M14 10h112v90H14z"/><path d="M28 56h84v30H28z"/><path d="M28 24h84v24H28z" fill="currentColor"/><g stroke="none" font-family="Space Grotesk,sans-serif" font-weight="700" font-size="14" text-anchor="middle"><text x="70" y="41" fill="var(--pic)">kernel</text><text x="70" y="76" fill="currentColor">disk</text></g></svg><div><h3>Boot</h3><p>Firecracker starts a VM from a copy of the disk and a separate kernel.</p></div></li>
+</ol></div></header>
+
+<main><section class="band"><div class="in two">
+<div><h2>Why a container image can’t just boot</h2><dl>
+<div><dt>Kernel</dt><dd>A container borrows the host’s. A VM needs its own, so we supply one.</dd></div>
+<div><dt>First process</dt><dd>A container starts one program. A VM starts an init system (systemd), which starts the rest.</dd></div>
+<div><dt>Way in</dt><dd>There is no <code>docker exec</code>. The image needs an SSH server.</dd></div>
+<div><dt>Docker settings</dt><dd><code>CMD</code>, <code>ENTRYPOINT</code>, <code>ENV</code> and <code>USER</code> aren’t files, so a VM never sees them.</dd></div>
+</dl><p class="note">A shared script, <code>images/common/install.sh</code>, adds systemd, SSH and clock sync to our Debian and Ubuntu images. Alpine has its own.</p></div>
+<div><h2>What “fix and check” does</h2><dl>
+<div><dt>Writes</dt><dd>Hostname, hosts file and DNS servers, which Docker manages itself during a build.</dd></div>
+<div><dt>Empties</dt><dd>The machine ID, so every VM generates its own.</dd></div>
+<div><dt>Removes</dt><dd>Container markers and Docker’s package-manager tweaks.</dd></div>
+<div><dt>Refuses</dt><dd>An image with no init system, SSH not enabled, or SSH host keys baked in. Shared keys would let one VM pose as another.</dd></div>
+</dl></div></div></section>
+
+<section class="band mint"><div class="in two">
+<div><h2>One image, many VMs</h2><p>The image itself is never changed. For each new VM, onctl:</p><ul style="margin-top:10px">
+<li>copies the disk, almost instantly on filesystems with copy-on-write</li>
+<li>writes the VM’s hostname and your SSH key into the copy</li>
+<li>grows the copy if you asked for a bigger disk</li>
+<li>starts Firecracker with that copy and the kernel</li></ul></div>
+<div><h2>How images reach a host</h2><ul>
+<li><b>Automatically:</b> merging a change to <code>main</code> rebuilds the affected images, compresses them and uploads them, named by checksum.</li>
+<li><b>Without internet:</b> build on a connected machine and carry the ext4 file and the kernel over.</li>
+<li><b>From a container image:</b> <code>boxctl-image convert</code> turns a Debian or Ubuntu one into a disk. <code>onctl --rootfs-image oci://…</code> boots one from the host’s podman store, if it already has init and SSH.</li></ul></div>
+</div></section>
+
+<section class="band"><div class="in two">
+<div><div class="hd"><h2>Try it</h2><button id="copy" type="button">Copy</button></div>
+<pre id="cmd"><code># 1. Any machine with Docker: Dockerfile to files
+go build -o boxctl-image ./cmd/boxctl-image
+./boxctl-image build debian-slim -tar-only /tmp/rootfs.tar
+
+# 2. Linux: files to disk
+sudo ./boxctl-image build debian-slim \
+  -from-tar /tmp/rootfs.tar -out /tmp/debian-slim.ext4
+
+# 3. KVM host: disk to VM
+sudo onctl create -p fc -n test \
+  --rootfs-image /tmp/debian-slim.ext4 \
+  --kernel-image /opt/fc/images/boxctl-kernel.vmlinux</code></pre>
+<p class="note">Run from the boxctl-images repository. If step 1 runs on a Mac, build the tool again on Linux for step 2.</p></div>
+<div><h2>Good to know</h2><ul>
+<li><b>To add an image,</b> create <code>images/&lt;name&gt;/</code> with a <code>Dockerfile</code> and an <code>image.json</code> (description and disk size). Starting with <code>FROM debian-slim</code> gives you the boot parts for free.</li>
+<li><b>Size limit:</b> 10 GiB, the smallest VM disk we offer.</li>
+<li><b>Processor:</b> Firecracker images are built for 64-bit Intel and AMD only.</li>
+<li><b>Step 1 needs internet</b> for packages. Steps 2 and 3 don’t.</li>
+<li><b>DNS is fixed</b> to 8.8.8.8 and 1.1.1.1, which won’t work on a closed network.</li>
+<li><b>The kernel</b> is built separately, not from a Dockerfile.</li></ul></div>
+</div></section></main>
+<script>{const b=document.getElementById('copy');b.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(document.getElementById('cmd').textContent);b.textContent='Copied'}catch{b.textContent='Select the text to copy'}})}</script>
+</body></html>
