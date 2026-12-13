@@ -37,6 +37,25 @@ sha256 a download must unpack to, its size, and earlier builds;
 `claude-agent` and `claude-agent-go` are also container images, at
 `ghcr.io/boxctl-io/claude-agent` and `ghcr.io/boxctl-io/claude-agent-go`.
 
+## A host without internet access
+
+One file (about 900 MB) sets up an x86_64 Linux host with KVM: onctl,
+Firecracker, the [egress proxy](https://github.com/cdalar/sandbox-proxy), the
+kernel, `claude-agent` and OpenCode. Download it where there is internet:
+
+```bash
+curl -fLO https://images.boxctl.io/offline/latest/onctl-offline-x86_64.tar
+curl -fLO https://images.boxctl.io/offline/latest/onctl-offline-x86_64.tar.sha256
+sha256sum -c onctl-offline-x86_64.tar.sha256
+```
+
+Copy it to the host, and there:
+
+```bash
+tar -xf onctl-offline-x86_64.tar onctl
+sudo ./onctl offline-bundle install onctl-offline-x86_64.tar
+```
+
 ## How an image is built
 
 ![From a Dockerfile to a published image](docs/build-flow.svg)
