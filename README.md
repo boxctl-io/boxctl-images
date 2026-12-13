@@ -39,7 +39,7 @@ sha256 a download must unpack to, its size, and earlier builds;
 
 ## A host without internet access
 
-One file (about 900 MB) sets up an x86_64 Linux host with KVM: onctl,
+One file (about 770 MB) sets up an x86_64 Linux host with KVM: onctl,
 Firecracker, the [egress proxy](https://github.com/cdalar/sandbox-proxy), the
 kernel, `claude-agent` and OpenCode. Download it where there is internet:
 
