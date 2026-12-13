@@ -1,0 +1,99 @@
+name: offline-bundle
+
+# Makes the one file that sets up a Firecracker host without internet
+# access (`onctl offline-bundle`, github.com/cdalar/onctl) and publishes it
+# to the public bucket:
+#
+#   https://images.boxctl.io/offline/latest/onctl-offline-x86_64.tar
+#   https://images.boxctl.io/offline/latest/onctl-offline-x86_64.tar.sha256
+#
+# It holds published images, so it is made again whenever build-fc-images or
+# build-fc-kernel publishes one, and by hand for a new onctl. A pull request
+# that changes this makes and tries the bundle, without publishing it.
+#
+# runs-on: ubuntu-latest, not onctl-2 like the rest: GitHub's runner has KVM
+# and systemd, so the bundle is installed there and a box booted from it
+# before anyone can download it. onctl-2 has no /dev/kvm, and is itself a
+# box on the 172.16.0.0/24 network the install sets up.
+
+permissions:
+  contents: read
+
+on:
+  workflow_run:
+    workflows: [build-fc-images, build-fc-kernel]
+    types: [completed]
+    branches: [main]
+  pull_request:
+    paths:
+      - ".github/workflows/offline-bundle.yml"
+      - "cmd/boxctl-image/bundle.go"
+  workflow_dispatch: {}
+
+# Two runs would race on offline/latest.
+concurrency:
+  group: offline-bundle-${{ github.event_name == 'pull_request' && github.ref || 'publish' }}
+  cancel-in-progress: false
+
+env:
+  # The release the bundle's onctl comes from. v0.1.41, the latest tagged
+  # one, has no offline-bundle command.
+  ONCTL_RELEASE: edge
+  BUNDLE: onctl-offline-x86_64.tar
+
+jobs:
+  bundle:
+    name: Build, try and publish
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v7
+
+      - name: Install Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+
+      - name: Download onctl
+        run: |
+          set -euo pipefail
+          url=https://github.com/cdalar/onctl/releases/download/$ONCTL_RELEASE
+          curl -fsSLO "$url/onctl-linux-amd64.tar.gz" -O "$url/checksums.txt"
+          sha256sum -c --ignore-missing checksums.txt
+          tar -xzf onctl-linux-amd64.tar.gz onctl
+          ./onctl version
+
+      - name: Build the bundle
+        run: ./onctl offline-bundle build -o "$BUNDLE"
+
+      - name: Install it here
+        # As the instructions say, with the onctl inside it.
+        run: |
+          set -euo pipefail
+          mkdir try
+          tar -xf "$BUNDLE" -C try onctl
+          sudo -H ./try/onctl offline-bundle install "$BUNDLE"
+          systemctl is-active sandbox-proxy
+
+      - name: Boot a box from it
+        run: |
+          set -euo pipefail
+          sudo -H ssh-keygen -q -t ed25519 -N '' -f /root/.ssh/id_ed25519
+          sudo -H onctl -p fc create -n smoke
+          sudo -H onctl -p fc ssh smoke -- 'uname -r && git --version && claude --version'
+          sudo -H onctl -p fc destroy smoke -f
+
+      - name: Publish
+        if: github.event_name != 'pull_request'
+        env:
+          CF_BUCKET: ${{ vars.PUBLIC_IMAGES_BUCKET }}
+          CF_ACCESS_KEY: ${{ secrets.PUBLIC_IMAGES_ACCESS_KEY }}
+          CF_SECRET_ACCESS_KEY: ${{ secrets.PUBLIC_IMAGES_SECRET_ACCESS_KEY }}
+          CF_S3_ENDPOINT: ${{ secrets.CF_S3_ENDPOINT }}
+        run: |
+          set -euo pipefail
+          # Without it publish-bundle would use the server's own bucket.
+          test -n "$CF_BUCKET" || { echo "PUBLIC_IMAGES_BUCKET is not set" >&2; exit 1; }
+          go run ./cmd/boxctl-image publish-bundle "$BUNDLE"

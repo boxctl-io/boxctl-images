@@ -13,7 +13,7 @@ images published to R2), the boxctl-vms server (which imports
   (`scripts/images/bake-kernel-image.sh`). `images/common/install.sh`
   is what every box rootfs needs; every Dockerfile runs it first.
 - `cmd/boxctl-image`: `validate`, `matrix`, `build`, `convert`,
-  `publish`. See README.md, docs/reference.md and docs/plans/.
+  `publish`, `publish-bundle`. See README.md, docs/reference.md and docs/plans/.
 - `imagecatalog`: the definitions and the published manifests' schema.
   boxctl-vms depends on this package; keep its exported API stable and
   bump the dependency there when it changes. `SmallestBoxDiskMiB` mirrors
@@ -23,8 +23,9 @@ images published to R2), the boxctl-vms server (which imports
 CI: `build.yml`/`lint.yml` on every PR; `build-fc-images.yml` and
 `build-fc-kernel.yml` bake and publish to R2 on a push to main that
 changes an image; `publish-oci-images.yml` pushes `claude-agent` to
-`ghcr.io/boxctl-io/claude-agent` for amd64 and arm64. All run on the
-`onctl-2` self-hosted pool (the onctl-runners GitHub App must be
+`ghcr.io/boxctl-io/claude-agent` for amd64 and arm64. `offline-bundle.yml` makes and
+publishes onctl's offline bundle, on GitHub's runners (it needs KVM). The
+rest run on the `onctl-2` self-hosted pool (the onctl-runners GitHub App must be
 installed on this repository). Publishing needs the `CF_ACCESS_KEY`,
 `CF_SECRET_ACCESS_KEY` and `CF_S3_ENDPOINT` repository secrets.
 

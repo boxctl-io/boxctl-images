@@ -207,3 +207,10 @@ GitHub App, installed on this repository). `build.yml` and `lint.yml` run
 on every PR. Publishing needs the `CF_ACCESS_KEY`, `CF_SECRET_ACCESS_KEY`
 and `CF_S3_ENDPOINT` repository secrets; `publish-oci-images.yml` pushes
 to ghcr with the workflow's own token.
+
+`offline-bundle.yml` is the exception, on GitHub's own runners, which have
+KVM: it makes onctl's offline bundle from the published images, installs it,
+boots a box from it, and uploads it to the public bucket with `boxctl-image
+publish-bundle`, as `offline/latest/onctl-offline-x86_64.tar` and under a name
+with its sha256. It runs after an image or the kernel is published; for a new
+onctl, start it by hand: `gh workflow run offline-bundle.yml`.
