@@ -1,9 +1,9 @@
 # Windows 11 IoT Enterprise LTSC on ch: what we learned
 
-Status (2026-12-15): **paused, not merged.** The recipe on this branch
-builds an image that boots on Cloud Hypervisor and takes key-based SSH as
-`Administrator` through `onctl create` / `onctl ssh`. One fix (the box's
-hostname) was in its final end-to-end run when work stopped; see
+Status (2026-12-15): **paused, not merged; the recipe works.** A clean
+build from this branch, then `onctl create` on Cloud Hypervisor: key-based
+SSH as `Administrator`, hostname set to the box's name, RDP port open,
+`onctl destroy` cleans up. What's left is the PR and the boxctl side; see
 "Where it stands".
 
 ## What is on this branch
@@ -83,7 +83,8 @@ items 3-6; they are what is different about client Windows.
    SetupComplete.cmd` (runs once, after setup) sets it to Automatic and
    starts it; `SetHostNamePlugin` is removed from the specialize-stage
    `cloudbase-init-unattend.conf`, so the main service, which may reboot,
-   sets the name.
+   sets the name. Verified in the final run: `hostname` was `win11-final`
+   from the first SSH answer, about 7 minutes after `create`.
 
 Smaller ones:
 
@@ -147,14 +148,14 @@ On aimax (all root-owned):
   `/opt/win11-test/e2e.out`, script `/tmp/e2e.sh`): clean build from this
   branch, then `onctl create win11-final`; it passes only if key SSH works
   and `hostname` is `win11-final`; then `onctl ssh whoami`, RDP port check,
-  `onctl destroy`. Its result was not in when work paused: check
-  `RESULT ok=1` in `e2e.out`.
+  `onctl destroy`. It passed, though it printed `RESULT ok=0`: Windows
+  ends lines with `\r`, so the script's exact `grep -x win11-final` never
+  matched; the hostname lines in `e2e.out` show the right name. (Its tap
+  count line counts other ch VMs' taps too; ignore it.)
 
 Next:
 
-1. Read `e2e.out`. If the hostname still isn't right, look at
-   `cloudbase-init.log` in a box (SSH works either way).
-2. Open the PR for this branch; once merged, bump `boxctl-images` in
+1. Open the PR for this branch; once merged, bump `boxctl-images` in
    boxctl-io/boxctl and check boxctl lists and boots `windows-11-iot` on a
    ch host that has the file.
-3. The onctl fixes above, as their own PRs.
+2. The onctl fixes above, as their own PRs.
