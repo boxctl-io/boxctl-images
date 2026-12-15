@@ -62,6 +62,7 @@ func TestPlanMatrix(t *testing.T) {
 		"a Dockerfile image's definition only": {[]string{"images/ubuntu-26.04/image.json"}, "ubuntu-26.04:false"},
 		"nothing changed at all":               {[]string{}, ""},
 		"an external image isn't built":        {[]string{"images/windows-server-2025/image.json"}, ""},
+		"nor is its build recipe":              {[]string{"images/windows-11-iot/setup.ps1", "scripts/images/build-windows-11-iot.sh"}, ""},
 	}
 	for name, c := range cases {
 		if got := names(planMatrix("../../images", d, c.changed)); got != c.want {

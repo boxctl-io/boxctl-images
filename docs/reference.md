@@ -34,12 +34,17 @@ default. `go test ./cmd/boxctl-image` validates all of them on every PR
 (names, exactly one default, exactly one kernel, and how each image is
 built).
 
-One image isn't built here: `windows-server-2025` (`"provider": "ch"`,
-`"source": "external"`) boots under Cloud Hypervisor from a disk seeded
-onto a host by hand at `/opt/win-images/windows-server-2025.raw`.
-Nothing builds, uploads or publishes it -- `publish` refuses -- so the
-server boots it from its definition alone, on hosts that report having
-it.
+Two images aren't built here: `windows-server-2025` and
+`windows-11-iot` (`"provider": "ch"`, `"source": "external"`) boot under
+Cloud Hypervisor from a disk on the host at
+`/opt/win-images/<name>.raw`. Nothing uploads or publishes them --
+`publish` refuses, and Windows can't be redistributed -- so the server
+boots one from its definition alone, on hosts that report having it.
+`windows-server-2025` was seeded by hand; a host makes its own
+`windows-11-iot` (Windows 11 IoT Enterprise LTSC 2024, the 90-day
+evaluation, which needs no TPM) with `sudo
+scripts/images/build-windows-11-iot.sh`, from Microsoft's ISO and
+`images/windows-11-iot/`.
 
 An image is built from `images/<name>/Dockerfile`
 ([`docs/plans/dockerfile-rootfs.md`](plans/dockerfile-rootfs.md)) --

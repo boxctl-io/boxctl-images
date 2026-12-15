@@ -1,0 +1,12 @@
+{
+  "name": "windows-11-iot",
+  "kind": "rootfs",
+  "provider": "ch",
+  "source": "external",
+  "label": "Windows 11 IoT Enterprise LTSC",
+  "description": "Windows 11 IoT Enterprise LTSC 2024 (evaluation, 90 days) on Cloud Hypervisor (UEFI boot, cloudbase-init), no TPM needed. SSH as Administrator into cmd.exe; Remote Desktop on port 3389 once you set a password (net user Administrator ...). No pause or backup.",
+  "os": "windows",
+  "features": [],
+  "status": "available",
+  "default": false
+}
