@@ -25,9 +25,9 @@ RUN apt-get update \
       git openssh-client jq ripgrep procps less curl ca-certificates \
  && apt-get clean
 ARG TARGETARCH
-ARG OPENCODE_VERSION=2.4.4
-ARG OPENCODE_SHA256_amd64=c70a43cb2fbbf9724aaba2c7fa47124f5af434f382083fab01508e08ed51c93c
-ARG OPENCODE_SHA256_arm64=dabc62db332545a43a8fa176fefd99294527ddf44d882772a6a9b527430a2e9a
+ARG OPENCODE_VERSION=2.5.1
+ARG OPENCODE_SHA256_amd64=44fb9fb3de611c98ea42a1f5b5fc016952044f69afafd392b86f867b64291def
+ARG OPENCODE_SHA256_arm64=6afc1b953127381518082622e338aec53d4f11f4840d99c3123e3b8845f23372
 RUN case "$TARGETARCH" in amd64) arch=x64 sha=$OPENCODE_SHA256_amd64;; arm64) arch=arm64 sha=$OPENCODE_SHA256_arm64;; *) echo "no OpenCode checksum for $TARGETARCH" >&2; exit 1;; esac \
  && curl -fsSL -o /tmp/opencode.tgz "https://github.com/anomalyco/opencode/releases/download/v${OPENCODE_VERSION}/opencode-linux-${arch}.tar.gz" \
  && echo "$sha  /tmp/opencode.tgz" | sha256sum -c - \
