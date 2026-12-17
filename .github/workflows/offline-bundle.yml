@@ -63,6 +63,10 @@ jobs:
           ./onctl version
 
       - name: Build the bundle
+        env:
+          # For the harnesses: asked without a login, GitHub's API often
+          # refuses a shared runner's address (rate limit).
+          GH_TOKEN: ${{ github.token }}
         run: ./onctl offline-bundle build -o "$BUNDLE"
 
       - name: Install it here
