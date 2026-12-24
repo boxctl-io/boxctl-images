@@ -84,4 +84,10 @@ jobs:
           CF_ACCESS_KEY: ${{ secrets.PUBLIC_IMAGES_ACCESS_KEY }}
           CF_SECRET_ACCESS_KEY: ${{ secrets.PUBLIC_IMAGES_SECRET_ACCESS_KEY }}
           CF_S3_ENDPOINT: ${{ secrets.CF_S3_ENDPOINT }}
-        run: sudo --preserve-env=CF_BUCKET,CF_ACCESS_KEY,CF_SECRET_ACCESS_KEY,CF_S3_ENDPOINT "$RUNNER_TEMP/boxctl-image" publish boxctl-kernel -git-sha "$GITHUB_SHA"
+        # Twice: onctl asks for it as onctl-kernel, and its releases up to
+        # v0.1.46 as boxctl-kernel.
+        run: |
+          set -euo pipefail
+          publish() { sudo --preserve-env=CF_BUCKET,CF_ACCESS_KEY,CF_SECRET_ACCESS_KEY,CF_S3_ENDPOINT "$RUNNER_TEMP/boxctl-image" publish boxctl-kernel -git-sha "$GITHUB_SHA" "$@"; }
+          publish
+          publish -as onctl-kernel
