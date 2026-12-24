@@ -201,6 +201,58 @@ func TestPublishWritesTheIndex(t *testing.T) {
 	}
 }
 
+// TestPublishAs: onctl asks the catalog for the kernel as onctl-kernel, and
+// released onctl versions as boxctl-kernel. Both names have to hold the
+// same kernel, each with its own manifest and object, and publishing one
+// must leave the other's alone.
+func TestPublishAs(t *testing.T) {
+	s := newMemStore()
+	p := testPublisher(s)
+	ctx := context.Background()
+	kernel := find(t, "boxctl-kernel")
+	img := writeImage(t, "vmlinux")
+	old, err := p.publish(ctx, publishRequest{def: kernel, imagePath: img})
+	if err != nil {
+		t.Fatal(err)
+	}
+	oldManifest := string(s.objects[imagecatalog.ManifestKey("boxctl-kernel")])
+
+	as, err := publishedAs(kernel, "onctl-kernel")
+	if err != nil {
+		t.Fatal(err)
+	}
+	m, err := p.publish(ctx, publishRequest{def: as, imagePath: img})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if m.Name != "onctl-kernel" || m.Kind != imagecatalog.KindKernel || m.Current.SHA256 != old.Current.SHA256 {
+		t.Errorf("published %s (%s) %s, want onctl-kernel, a kernel, with boxctl-kernel's sha256 %s", m.Name, m.Kind, m.Current.SHA256, old.Current.SHA256)
+	}
+	if !strings.HasPrefix(m.Current.Key, "kernel/onctl-kernel.vmlinux-") {
+		t.Errorf("its object is %s, want one under its own name", m.Current.Key)
+	}
+	if _, ok := s.objects[m.Current.Key]; !ok {
+		t.Errorf("the manifest names %s, which isn't in the bucket", m.Current.Key)
+	}
+	if got := string(s.objects[imagecatalog.ManifestKey("boxctl-kernel")]); got != oldManifest {
+		t.Errorf("boxctl-kernel's manifest changed:\n%s", got)
+	}
+	var idx imagecatalog.Index
+	if err := json.Unmarshal(s.objects[imagecatalog.IndexKey], &idx); err != nil {
+		t.Fatalf("index: %v", err)
+	}
+	if got := strings.Join(idx.Images, ","); got != "boxctl-kernel,onctl-kernel" {
+		t.Errorf("index lists %q, want both names", got)
+	}
+
+	if _, err := publishedAs(kernel, "Not A Name"); err == nil {
+		t.Error("a name the catalog can't hold was accepted")
+	}
+	if same, _ := publishedAs(kernel, ""); same.Name != "boxctl-kernel" {
+		t.Errorf("without -as it is published as %s", same.Name)
+	}
+}
+
 func testPublisher(s *memStore) *publisher {
 	return &publisher{
 		store: s,
