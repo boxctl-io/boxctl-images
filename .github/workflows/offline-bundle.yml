@@ -1,7 +1,7 @@
 name: offline-bundle
 
 # Makes the one file that sets up a Firecracker host without internet
-# access (`onctl offline-bundle`, github.com/cdalar/onctl) and publishes it
+# access (`onctl host bundle`, github.com/cdalar/onctl) and publishes it
 # to the public bucket:
 #
 #   https://images.boxctl.io/offline/latest/onctl-offline-x86_64.tar
@@ -67,7 +67,15 @@ jobs:
           # For the harnesses: asked without a login, GitHub's API often
           # refuses a shared runner's address (rate limit).
           GH_TOKEN: ${{ github.token }}
-        run: ./onctl offline-bundle build -o "$BUNDLE"
+        # onctl after v0.1.46 calls it host bundle; an older one answers
+        # any --help with its own, which doesn't name it.
+        run: |
+          set -euo pipefail
+          if ./onctl host --help 2>&1 | grep -q 'onctl host bundle'; then
+            ./onctl host bundle -o "$BUNDLE"
+          else
+            ./onctl offline-bundle build -o "$BUNDLE"
+          fi
 
       - name: Install it here
         # As the instructions say, with the onctl inside it.
@@ -75,13 +83,18 @@ jobs:
           set -euo pipefail
           mkdir try
           tar -xf "$BUNDLE" -C try onctl
-          sudo -H ./try/onctl offline-bundle install "$BUNDLE"
+          if ./try/onctl host --help 2>&1 | grep -q 'onctl host bundle'; then
+            sudo -H ./try/onctl host install "$BUNDLE"
+          else
+            sudo -H ./try/onctl offline-bundle install "$BUNDLE"
+          fi
           systemctl is-active sandbox-proxy
 
       - name: Boot a box from it
         run: |
           set -euo pipefail
-          sudo -H ssh-keygen -q -t ed25519 -N '' -f /root/.ssh/id_ed25519
+          # onctl host install makes the key itself; the older command doesn't.
+          sudo -H test -e /root/.ssh/id_ed25519 || sudo -H ssh-keygen -q -t ed25519 -N '' -f /root/.ssh/id_ed25519
           sudo -H onctl -p fc create -n smoke
           sudo -H onctl -p fc ssh smoke -- 'uname -r && git --version && claude --version'
           sudo -H onctl -p fc destroy smoke -f
